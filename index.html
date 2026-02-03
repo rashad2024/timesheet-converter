@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Excel Timesheet Converter</title>
+
+    <!-- SheetJS -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #f1f5f9;
+        font-family: Arial, sans-serif;
+      }
+
+      .converter {
+        width: 520px;
+        max-width: 95vw;
+        padding: 30px;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+        text-align: center;
+      }
+
+      h2 {
+        margin-bottom: 20px;
+        color: #1e293b;
+      }
+
+      .upload-box {
+        padding: 18px;
+        border: 2px dashed #2563eb;
+        border-radius: 10px;
+        cursor: pointer;
+        background: #eff6ff;
+        margin-bottom: 12px;
+      }
+
+      .upload-box input {
+        display: none;
+      }
+
+      .upload-box span {
+        color: #2563eb;
+        font-weight: 600;
+      }
+
+      .status {
+        margin-top: 8px;
+        font-size: 14px;
+        min-height: 18px;
+      }
+
+      .status.success {
+        color: #16a34a;
+        font-weight: 600;
+      }
+
+      .status.error {
+        color: #dc2626;
+        font-weight: 600;
+      }
+
+      .download-btn {
+        margin-top: 16px;
+        padding: 12px 20px;
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        display: none;
+      }
+
+      .hint {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #64748b;
+      }
+
+      .options {
+        margin-top: 18px;
+        text-align: left;
+        border-top: 1px solid #e5e7eb;
+        padding-top: 16px;
+        display: none;
+        max-height: 60vh;
+        overflow-y: auto;
+      }
+
+      .options label {
+        font-size: 13px;
+        color: #0f172a;
+      }
+
+      .options input[type="text"] {
+        width: 100%;
+        padding: 8px;
+        margin-top: 4px;
+        margin-bottom: 12px;
+        border-radius: 6px;
+        border: 1px solid #cbd5f5;
+        font-size: 13px;
+      }
+
+      .section-title {
+        font-size: 18px;
+        margin: 12px 0 4px;
+      }
+
+      .section-subtitle {
+        font-size: 14px;
+        margin: 8px 0 4px;
+      }
+
+      .checkbox-group {
+        max-height: 110px;
+        overflow-y: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        padding: 6px 8px;
+        margin-bottom: 10px;
+      }
+
+      .checkbox-group label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 4px;
+        cursor: pointer;
+      }
+
+      .process-btn {
+        margin-top: 12px;
+        padding: 10px 16px;
+        background: #0ea5e9;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 14px;
+      }
+
+      .category-block {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 10px 10px 6px;
+        margin-top: 10px;
+        background: #f9fafb;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="converter">
+      <h2>Excel Timesheet Converter</h2>
+
+      <label class="upload-box">
+        <input type="file" id="fileInput" accept=".xlsx,.xls" />
+        <span>Upload Original Excel File</span>
+      </label>
+
+      <div id="status" class="status"></div>
+
+      <!-- Filters / configuration UI -->
+      <div id="options" class="options">
+        <label>
+          Month name
+          <input type="text" id="monthInput" placeholder="January" />
+        </label>
+
+        <!-- Development block -->
+        <div class="category-block">
+          <div class="section-title">Development</div>
+
+          <div class="section-subtitle">Choose User Name</div>
+          <div id="devUserCheckboxes" class="checkbox-group"></div>
+
+          <div class="section-subtitle">Type of Task</div>
+          <div id="devTaskCheckboxes" class="checkbox-group"></div>
+        </div>
+
+        <!-- QA block -->
+        <div class="category-block">
+          <div class="section-title">QA</div>
+
+          <div class="section-subtitle">Choose User Name</div>
+          <div id="qaUserCheckboxes" class="checkbox-group"></div>
+
+          <div class="section-subtitle">Type of Task</div>
+          <div id="qaTaskCheckboxes" class="checkbox-group"></div>
+        </div>
+
+        <!-- DevOps block -->
+        <div class="category-block">
+          <div class="section-title">DevOps</div>
+
+          <div class="section-subtitle">Choose User Name</div>
+          <div id="devopsUserCheckboxes" class="checkbox-group"></div>
+
+          <div class="section-subtitle">Type of Task</div>
+          <div id="devopsTaskCheckboxes" class="checkbox-group"></div>
+        </div>
+
+        <!-- Design block -->
+        <div class="category-block">
+          <div class="section-title">Design</div>
+
+          <div class="section-subtitle">Choose User Name</div>
+          <div id="designUserCheckboxes" class="checkbox-group"></div>
+
+          <div class="section-subtitle">Type of Task</div>
+          <div id="designTaskCheckboxes" class="checkbox-group"></div>
+        </div>
+
+        <button id="processBtn" class="process-btn">Process file</button>
+      </div>
+
+      <button id="downloadBtn" class="download-btn">Download Invoice Excel</button>
+
+      <p class="hint">
+        Upload the original Binary Bear export (Worksheet sheet with Date, Duration, Name, Customer, Project, Task,
+        Activity, ...).
+      </p>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById("fileInput");
+      const statusEl = document.getElementById("status");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      const optionsEl = document.getElementById("options");
+      const monthInput = document.getElementById("monthInput");
+
+      const devUserCheckboxes = document.getElementById("devUserCheckboxes");
+      const devTaskCheckboxes = document.getElementById("devTaskCheckboxes");
+      const qaUserCheckboxes = document.getElementById("qaUserCheckboxes");
+      const qaTaskCheckboxes = document.getElementById("qaTaskCheckboxes");
+      const devopsUserCheckboxes = document.getElementById("devopsUserCheckboxes");
+      const devopsTaskCheckboxes = document.getElementById("devopsTaskCheckboxes");
+      const designUserCheckboxes = document.getElementById("designUserCheckboxes");
+      const designTaskCheckboxes = document.getElementById("designTaskCheckboxes");
+
+      const processBtn = document.getElementById("processBtn");
+
+      let originalRows = [];
+      let processedWorkbook = null;
+      let allUsers = [];
+      let allTasks = [];
+
+      fileInput.addEventListener("change", handleFileUpload);
+      processBtn.addEventListener("click", handleProcessClick);
+      downloadBtn.addEventListener("click", downloadFile);
+
+      function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        statusEl.textContent = `Uploaded: ${file.name}`;
+        statusEl.className = "status";
+        downloadBtn.style.display = "none";
+        optionsEl.style.display = "none";
+        originalRows = [];
+        processedWorkbook = null;
+
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+
+            const sheetName = workbook.SheetNames.includes("Worksheet") ? "Worksheet" : workbook.SheetNames[0];
+
+            const sheet = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+            originalRows = rows;
+
+            if (!rows.length) {
+              statusEl.textContent = "No data found in sheet ❌";
+              statusEl.className = "status error";
+              return;
+            }
+
+            buildFormOptions(rows);
+
+            statusEl.textContent = "File uploaded. Choose options and click Process file.";
+            statusEl.className = "status";
+            optionsEl.style.display = "block";
+          } catch (err) {
+            console.error(err);
+            statusEl.textContent = "Error reading file ❌";
+            statusEl.className = "status error";
+          }
+        };
+
+        reader.readAsArrayBuffer(file);
+      }
+
+      function buildFormOptions(rows) {
+        const userSet = new Set();
+        const taskTypeSet = new Set();
+
+        rows.forEach((row) => {
+          if (row["Name"]) userSet.add(row["Name"]);
+          if (row["Activity"]) taskTypeSet.add(row["Activity"]);
+        });
+
+        allUsers = Array.from(userSet);
+        allTasks = Array.from(taskTypeSet);
+
+        // Helper to fill a checkbox container
+        function fillCheckboxes(container, values) {
+          container.innerHTML = "";
+          values.forEach((val) => {
+            const id = container.id + "_" + val.replace(/\s+/g, "_");
+            const label = document.createElement("label");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = val;
+            cb.id = id;
+            label.htmlFor = id;
+            label.appendChild(cb);
+            label.append(" " + val);
+            container.appendChild(label);
+          });
+        }
+
+        // For now, each category sees the same full list of users and tasks
+        fillCheckboxes(devUserCheckboxes, allUsers);
+        fillCheckboxes(qaUserCheckboxes, allUsers);
+        fillCheckboxes(devopsUserCheckboxes, allUsers);
+        fillCheckboxes(designUserCheckboxes, allUsers);
+
+        fillCheckboxes(devTaskCheckboxes, allTasks);
+        fillCheckboxes(qaTaskCheckboxes, allTasks);
+        fillCheckboxes(devopsTaskCheckboxes, allTasks);
+        fillCheckboxes(designTaskCheckboxes, allTasks);
+
+        monthInput.value = "";
+      }
+
+      function handleProcessClick() {
+        if (!originalRows.length) {
+          alert("Please upload a file first.");
+          return;
+        }
+
+        // BREAKDOWN SHEET – ALL DATA, NO FILTER
+        const convertedData = originalRows.map((row) => {
+          const hoursDecimal = convertDurationToDecimal(row["Duration"]);
+
+          return {
+            User: row["Name"],
+            "Client/Website": row["Project"],
+            "Test/Task Name": row["Task"],
+            "Type of Task": row["Activity"],
+            Date: row["Date"],
+            Hours: row["Duration"],
+            "Hours in Decimal": hoursDecimal,
+            Comments: "",
+            "Total Hours": "",
+          };
+        });
+
+        let totalHours = convertedData.reduce((sum, r) => sum + (Number(r["Hours in Decimal"]) || 0), 0);
+        if (convertedData.length > 0) {
+          convertedData[0]["Total Hours"] = totalHours;
+        }
+
+        const breakdownWs = XLSX.utils.json_to_sheet(convertedData, {
+          origin: "A1",
+        });
+
+        // SUMMARY – use selected filters per category
+        const devSelectedUsers = getCheckedValues(devUserCheckboxes);
+        const devSelectedTasks = getCheckedValues(devTaskCheckboxes);
+        const qaSelectedUsers = getCheckedValues(qaUserCheckboxes);
+        const qaSelectedTasks = getCheckedValues(qaTaskCheckboxes);
+        const devopsSelectedUsers = getCheckedValues(devopsUserCheckboxes);
+        const devopsSelectedTasks = getCheckedValues(devopsTaskCheckboxes);
+        const designSelectedUsers = getCheckedValues(designUserCheckboxes);
+        const designSelectedTasks = getCheckedValues(designTaskCheckboxes);
+
+        let devHoursTotal = 0;
+        let qaHoursTotal = 0;
+        let devopsHoursTotal = 0;
+        let designHoursTotal = 0;
+
+        originalRows.forEach((row) => {
+          const activity = String(row["Activity"] || "");
+          const user = String(row["Name"] || "");
+          const hoursDec = convertDurationToDecimal(row["Duration"]);
+
+          const category = classifyActivity(activity);
+
+          // Helper decides if row matches user/task selections for a category
+          function matchesCategory(selUsers, selTasks) {
+            const byUser = !selUsers.length || selUsers.includes(user);
+            const byTask = !selTasks.length || selTasks.includes(activity);
+            return byUser && byTask;
+          }
+
+          if (category === "dev" && matchesCategory(devSelectedUsers, devSelectedTasks)) {
+            devHoursTotal += hoursDec;
+          }
+          if (category === "qa" && matchesCategory(qaSelectedUsers, qaSelectedTasks)) {
+            qaHoursTotal += hoursDec;
+          }
+          if (category === "devops" && matchesCategory(devopsSelectedUsers, devopsSelectedTasks)) {
+            devopsHoursTotal += hoursDec;
+          }
+          if (category === "design" && matchesCategory(designSelectedUsers, designSelectedTasks)) {
+            designHoursTotal += hoursDec;
+          }
+        });
+
+        const totalDevQa = devHoursTotal + qaHoursTotal;
+        const totalAll = devHoursTotal + qaHoursTotal + devopsHoursTotal + designHoursTotal;
+
+        const monthForTitle = monthInput.value.trim() || "January";
+        let year = 2026;
+        if (originalRows[0] && originalRows[0]["Date"]) {
+          const d0 = new Date(String(originalRows[0]["Date"]));
+          const y0 = d0.getFullYear();
+          if (!isNaN(y0)) year = y0;
+        }
+
+        const summaryData = [
+          [`Invoice - ${monthForTitle} ${year}`, "", "", "", ""],
+          ["Development/Investigation Hours", "", "", "", ""],
+          ["Development/Investigation Hours", "", "Total Hours (January)", "", "Notes"],
+          ["Total Development Hours", "", devHoursTotal, "", ""],
+          ["", "", "", "", ""],
+          ["QA Hours", "", "", "", ""],
+          ["QA Hours", "", "Total Hours (January)", "", "Notes"],
+          ["Total QA Hours", "", qaHoursTotal, "", ""],
+          ["", "", "", "", ""],
+          ["DevOps Hours", "", "", "", ""],
+          ["Total DevOps Hours", "", devopsHoursTotal, "", ""],
+          ["", "", "", "", ""],
+          ["Design Hours", "", "", "", ""],
+          ["Total Design Hours", "", designHoursTotal, "", ""],
+          ["", "", "", "", ""],
+          ["Total Development + QA Hours", "", "", "", ""],
+          ["Development Hours", "", devHoursTotal, "", ""],
+          ["QA Hours", "", qaHoursTotal, "", ""],
+          ["Total Hours (Dev+QA)", "", totalDevQa, "", ""],
+          ["", "", "", "", ""],
+          ["Total All Categories", "", totalAll, "", ""],
+        ];
+
+        const summaryWs = XLSX.utils.aoa_to_sheet(summaryData);
+
+        const newWb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(newWb, summaryWs, "Summary");
+        XLSX.utils.book_append_sheet(newWb, breakdownWs, "Breakdown");
+
+        processedWorkbook = newWb;
+
+        statusEl.textContent = "File processed successfully ✅";
+        statusEl.className = "status success";
+        downloadBtn.style.display = "inline-block";
+      }
+
+      function getCheckedValues(container) {
+        return Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+      }
+
+      // Map an Activity string to a category
+      function classifyActivity(activityRaw) {
+        const a = activityRaw.toLowerCase();
+        if (a.includes("qa") || a.includes("re-qa") || a.includes("re qa") || a.includes("qa -")) {
+          return "qa";
+        }
+        if (a.includes("design") || a.includes("ui") || a.includes("ux")) {
+          return "design";
+        }
+        if (a.includes("devops") || a.includes("deployment") || a.includes("server") || a.includes("infrastructure")) {
+          return "devops";
+        }
+        // Default: development/investigation
+        if (
+          a.includes("frontend") ||
+          a.includes("development") ||
+          a.includes("investigation") ||
+          a.includes("tool setup")
+        ) {
+          return "dev";
+        }
+        // If nothing matches, treat as development by default
+        return "dev";
+      }
+
+      function downloadFile() {
+        if (!processedWorkbook) return;
+        XLSX.writeFile(processedWorkbook, "Binary-Bear-Invoice.xlsx");
+      }
+
+      function convertDurationToDecimal(duration) {
+        if (typeof duration === "string" && duration.includes(":")) {
+          const parts = duration.split(":");
+          const h = parseInt(parts[0]) || 0;
+          const m = parseInt(parts[1]) || 0;
+          const s = parseInt(parts[2]) || 0;
+          return h + m / 60 + s / 3600;
+        }
+        if (typeof duration === "number") {
+          return duration * 24;
+        }
+        return 0;
+      }
+    </script>
+  </body>
+</html>
